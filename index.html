@@ -132,7 +132,8 @@ input,textarea{width:100%;background:#14171b;border:1px solid var(--edge);border
 #pls{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(145px,1fr))}#pls button{text-align:left}#pls .four{display:grid;grid-template-columns:1fr 1fr;border-radius:20px;overflow:hidden;margin-bottom:8px}#pls .cover{border-radius:0}
 form{display:grid;gap:12px;margin-bottom:22px}form .pill{justify-self:start;background:#eceef1;color:#0d0f12}
 </style>
-<div id="v-search" class="view" hidden><h2>Recherche</h2><input id="q" type="search" placeholder="Titre ou artiste" aria-label="Rechercher"><p class="soft" id="note" role="status" style="margin:16px 4px 10px;font-size:15px"></p><div class="tile list" id="found"></div></div>
+<div id="v-search" class="view" hidden><h2>Recherche</h2><input id="q" type="search" placeholder="Titre ou artiste" aria-label="Rechercher"><p class="soft" id="note" role="status" style="margin:16px 4px 10px;font-size:15px"></p><div class="tile list" id="found"></div>
+<details id="kd"><summary id="ks"></summary><form id="kf" class="tile"><label for="ky">Ta clé YouTube, gardée seulement sur cet appareil</label><input id="ky" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="AIza…"><p class="soft" id="km" role="status">Laisse vide pour revenir aux extraits.</p><button class="pill">Enregistrer</button></form></details></div>
 <div id="v-lib" class="view" hidden><h2>Playlists</h2><div id="pls"></div><section><h2 id="lt">Favoris</h2><div class="tile list" id="favs"></div></section></div>
 <div id="v-mem" class="view" hidden><h2>Souvenirs</h2><form id="mf" class="tile"><label for="mt" id="ml"></label><textarea id="mt" rows="2" maxlength="280" placeholder="Où étais-tu, avec qui ?"></textarea><button class="pill">Garder ce souvenir</button></form><div class="cols" id="mems"></div></div>
 <p class="soft" style="margin-top:34px;font-size:14px">L’accueil montre encore des titres et des chiffres d’exemple, sans son. Les titres de la recherche sont les vrais.</p>
@@ -148,6 +149,13 @@ dialog label{display:flex;justify-content:space-between;align-items:center;min-h
 dialog input::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#b4c8e4;transition:.2s}dialog input:checked{background:#d9dce1}dialog input:checked::after{left:23px;background:#16191d}#lt{scroll-margin-top:24px}
 dialog .pill{margin-top:20px}
 </style>
+<style>
+#yt{display:none;position:fixed;z-index:10;left:10px;right:10px;height:200px;bottom:calc(150px + env(safe-area-inset-bottom,0px));border-radius:16px;overflow:hidden;background:#000;box-shadow:0 8px 24px rgba(0,0,0,.45)}#yt iframe{display:block;width:100%;height:100%;border:0}
+.vid #yt{display:block}.vid #app{padding-bottom:380px}
+#kd{margin-top:14px}#kd summary{min-height:44px;display:flex;align-items:center;cursor:pointer;text-decoration:underline;text-underline-offset:4px}#kd form{margin:8px 0 0}#kd a{color:var(--ink)}
+@media(min-width:900px){#yt{left:auto;right:36px;width:356px;bottom:112px}}
+</style>
+<div id="yt"><div id="ytp"></div></div>
 <div id="mini"></div>
 <dialog id="dlg" aria-labelledby="dt"><h2 id="dt">Personnaliser l’accueil</h2><div id="opts"></div><button class="pill" id="close">Terminé</button></dialog>
 
@@ -185,7 +193,7 @@ wave:f=>`<g fill="none" stroke="${f}" stroke-width="7" stroke-linecap="round"><p
 pine:f=>`<path d="m50 12 18 26H59l16 22H62l18 24H20l18-24H25l16-22h-9z" fill="${f}"/><path d="m50 12 18 26H59l16 22H62l18 24H50z" opacity=".22"/><path d="M45 84h10v16H45z" fill="${f}"/>`,
 moon:f=>`<circle cx="50" cy="46" r="27" fill="${f}"/><circle cx="41" cy="39" r="5" opacity=".13"/><circle cx="58" cy="53" r="7" opacity=".13"/><path d="M0 82q25-14 50 0t50 0v18H0z" fill="${f}" opacity=".45"/>`,
 flake:f=>`<g stroke="${f}" stroke-width="5" stroke-linecap="round" fill="none">${[0,60,120].map(r=>`<path transform="rotate(${r} 50 50)" d="M50 16v68M40 24l10 10 10-10M40 76l10-10 10 10"/>`).join('')}</g>`};
-const cov=t=>t.img?`<span class="cover"><img src="${t.img}" alt="" loading="lazy"></span>`:`<span class="cover"><svg viewBox="0 0 100 100" aria-hidden="true"><path fill="${t.bg}" d="M0 0h100v100H0z"/>${art[t.d](t.fg)}</svg></span>`;
+const cov=t=>t.img?`<span class="cover"><img src="${t.img}" alt="" loading="lazy"></span>`:`<span class="cover"><svg viewBox="0 0 100 100" aria-hidden="true"><path fill="${t.bg||'#1a1c20'}" d="M0 0h100v100H0z"/>${t.d?art[t.d](t.fg):''}</svg></span>`;
 const M=[['Cocon','#8a3f5c','window','#ffd27a'],['Route','#3a2f78','road','#ff8a5c'],['Calme','#0f6072','wave','#8ff0e4'],['Élan','#b04a2a','peak','#fff0d8']];
 // nombre d'écoutes d'exemple, dans l'ordre des titres
 [41,22,18,37,29,33,26,12,15,31,9,20,7,11,24,27].forEach((n,i)=>T[i].p=n);
@@ -209,8 +217,8 @@ const ctl=()=>`<button class="hit" data-act="prev" aria-label="Précédent">${ic
 const tick=()=>{const t=T[cur];document.querySelectorAll('.line i').forEach(e=>e.style.width=pos/t.s*100+'%');$('el').textContent=f(pos)};
 function draw(){
  const t=T[cur];R.style.setProperty('--a',t.a);R.style.setProperty('--b',t.b);R.classList.toggle('on',on);
- $('now').innerHTML=`${cov(t)}<div><h2>${t.n}</h2><p class="soft" style="font-size:18px">${t.ar}</p>${t.url?`<a class="am" href="${t.url}" target="_blank" rel="noopener">Écouter en entier</a>`:''}</div><div class="prog"><div class="line"><i></i></div><div class="times"><span id="el"></span><span>${f(t.s)}</span></div></div><div class="ctl prog">${ctl()}${heart(t)}</div>`;
- $('mini').innerHTML=`${cov(t)}<div><p class="cut">${t.n}</p><p class="soft cut">${t.ar}</p></div><div class="ctl">${ctl()}</div><div class="line"><i></i></div>`;
+ $('now').innerHTML=`${cov(t)}<div><h2>${t.n}</h2><p class="soft" style="font-size:18px">${t.ar}</p>${t.msg?`<p class="soft" role="status">${t.msg}</p>`:''}${t.url?`<a class="am" href="${t.url}" target="_blank" rel="noopener">Ouvrir dans Apple Music</a>`:''}</div><div class="prog"><div class="line"><i></i></div><div class="times"><span id="el"></span><span>${f(t.s)}</span></div></div><div class="ctl prog">${ctl()}${heart(t)}</div>`;
+ $('mini').innerHTML=`${cov(t)}<div><p class="cut">${t.n}</p><p class="soft cut">${t.msg||t.ar}</p></div><div class="ctl">${ctl()}</div><div class="line"><i></i></div>`;
  const st=star(),bt=(k,l,n)=>`<button class="hit play" data-set="${k}" aria-label="${same(l)?'Pause':'Écouter '+n}">${ic(same(l)?'pause':'play')}</button>`;
  $('artist').innerHTML=`<span class="round">${cov(st.l[0])}</span><div><p class="soft">Tu l’écoutes souvent</p><h2>${st.n}</h2><p class="soft">${st.p} écoutes, surtout « ${st.l[0].n} »</p></div>${bt('artist',st.l,st.n)}`;
  $('mix').innerHTML=`<span class="four">${best.slice(0,4).map(cov).join('')}</span><div><h2><button data-pl="Le mix de Peïo">Le mix de Peïo</button></h2><p class="soft">Tes ${MIX} titres les plus écoutés${best.length<MIX?`<br>${best.length} d’exemple pour l’instant`:''}</p></div>${bt('mix',best,'le mix')}`;
@@ -234,14 +242,32 @@ function find(){const q=$('q').value.trim(),l=q&&res?res:DEMO.filter(t=>(t.n+' '
 function apple(q){return new Promise((ok,no)=>{const cb='boreal_'+(++ask),sc=document.createElement('script'),end=f=>v=>{clearTimeout(to);window[cb]=()=>{};sc.remove();f(v)},to=setTimeout(()=>end(no)(),8000);window[cb]=end(ok);sc.onerror=end(no);sc.src='https://itunes.apple.com/search?'+new URLSearchParams({term:q,country:'FR',media:'music',entity:'song',limit:'30',callback:cb});document.head.append(sc)})}
 async function look(){const q=$('q').value.trim();if(q.length<2){res=null;note='';find();return}
  note='Recherche en cours';$('note').textContent=note;
- try{const d=await apple(q);if($('q').value.trim()!==q)return;res=(d.results||[]).filter(x=>x.trackId&&x.trackName).map(x=>add({id:x.trackId,n:x.trackName,ar:x.artistName||'',img:(x.artworkUrl100||'').replace('100x100','400x400'),url:x.trackViewUrl,prev:x.previewUrl||''}));note=res.length?'Extraits de 30 secondes, titres entiers dans Apple Music':'';find();[...$('found').children].slice(0,8).forEach((e,i)=>rise(e,i*.5,8))}
+ try{const d=await apple(q);if($('q').value.trim()!==q)return;res=(d.results||[]).filter(x=>x.trackId&&x.trackName).map(x=>add({id:x.trackId,n:x.trackName,ar:x.artistName||'',img:(x.artworkUrl100||'').replace('100x100','400x400'),url:x.trackViewUrl,prev:x.previewUrl||''}));note=!res.length?'':ytKey()?'Titres entiers, lus avec YouTube':'Extraits de 30 secondes';find();[...$('found').children].slice(0,8).forEach((e,i)=>rise(e,i*.5,8))}
  catch{if($('q').value.trim()!==q)return;res=null;note='La recherche Apple ne répond pas ici. Voici les titres d’exemple.';find()}}
 // couleur dominante de la pochette, si le navigateur a le droit de la lire
 function tint(t){if(!t.img||t.seen)return;t.seen=true;const m=new Image();m.crossOrigin='anonymous';m.onload=()=>{try{const c=document.createElement('canvas');c.width=c.height=8;const x=c.getContext('2d');x.drawImage(m,0,0,8,8);const d=x.getImageData(0,0,8,8).data;let b=[125,142,168],h=-1;for(let i=0;i<256;i+=4){const v=Math.max(d[i],d[i+1],d[i+2])-Math.min(d[i],d[i+1],d[i+2]);if(v>h){h=v;b=[d[i],d[i+1],d[i+2]]}}t.a=t.b=`rgb(${b})`;if(cur===t.i){R.style.setProperty('--a',t.a);R.style.setProperty('--b',t.b)}}catch{}};m.src=t.raw.img}
-function sound(){const t=T[cur];if(!t.k){au.pause();return}if(!t.prev){on=false;return}if(au.dataset.k!==t.k){au.dataset.k=t.k;au.src=t.prev}on?au.play().catch(e=>{if(e.name!=='AbortError'){on=false;draw()}}):au.pause()}
-au.addEventListener('timeupdate',()=>{const t=T[cur];if(t.k!==au.dataset.k)return;if(isFinite(au.duration))t.s=au.duration;pos=au.currentTime;tick()});
+// titres entiers : lecteur YouTube officiel, qui doit rester visible (règles de YouTube)
+let yt=null,api=null,vid={};
+const ytKey=()=>store.get('ytkey',''),whole=t=>!!(t.k&&ytKey()&&!t.solo);
+const player=()=>api??=new Promise((ok,no)=>{const sc=document.createElement('script'),ko=()=>{api=null;no(Error('YouTube ne répond pas'))};setTimeout(ko,10000);sc.onerror=ko;
+ window.onYouTubeIframeAPIReady=()=>{const p=new YT.Player('ytp',{width:'100%',height:'100%',playerVars:{playsinline:1,rel:0},events:{onReady:()=>ok(yt=p),onStateChange:e=>state(e.data),onError:missed,onAutoplayBlocked:()=>{if(vid.k!==T[cur].k)return;T[cur].msg='Touche la vidéo pour lancer';on=false;draw()}}})};
+ sc.src='https://www.youtube.com/iframe_api';document.head.append(sc)});
+// une recherche par titre, gardée 30 jours : YouTube en autorise 100 par jour et interdit de garder plus longtemps
+const videos=t=>t.ids??=(async()=>{const c=Object.fromEntries(Object.entries(store.get('vid',{})).filter(([,o])=>Date.now()-o.d<2592e6));if(c[t.k])return c[t.k].v;
+ const q=await fetch('https://www.googleapis.com/youtube/v3/search?'+new URLSearchParams({part:'id',type:'video',videoCategoryId:'10',videoEmbeddable:'true',videoSyndicated:'true',regionCode:'FR',maxResults:'5',q:t.raw.ar+' '+t.raw.n,key:ytKey()})).catch(()=>{throw Error('YouTube ne répond pas')}),d=await q.json().catch(()=>({}));
+ if(!q.ok)throw Error(q.status===429||/quota|rateLimit/i.test(d.error?.errors?.[0]?.reason)?'Limite YouTube du jour atteinte':q.status<500?'Clé YouTube refusée':'YouTube ne répond pas');
+ const v=(d.items||[]).map(x=>x.id.videoId).filter(Boolean);c[t.k]={d:Date.now(),v};store.set('vid',c);return v})();
+function giveUp(t,why){t.solo=true;t.msg=why;vid={};if(T[cur]===t){sound();draw()}}
+function missed(){const t=T[cur];if(vid.k!==t.k)return;vid.ids=vid.ids.slice(1);vid.ids.length?yt.loadVideoById(vid.ids[0]):giveUp(t,'Titre entier introuvable')}
+function state(n){const t=T[cur];if(vid.k!==t.k)return;if(n===0)return step(1);if(n!==1&&n!==2)return;on=n===1;if(on){t.msg='';t.s=yt.getDuration()||t.s}draw()}
+async function full(t){if(vid.k===t.k){on?yt.playVideo():yt.pauseVideo();return}
+ vid={};yt?.pauseVideo();if(!on)return;
+ try{const [ids]=await Promise.all([videos(t),player()]);if(T[cur]!==t||!on||vid.k===t.k)return;if(!ids.length)return giveUp(t,'Titre entier introuvable');vid={k:t.k,ids};yt.loadVideoById(ids[0])}
+ catch(e){giveUp(t,e.message)}}
+function sound(){const t=T[cur];R.classList.toggle('vid',whole(t));if(whole(t)){au.pause();full(t);return}if(vid.k){vid={};yt.pauseVideo()}if(!t.k){au.pause();return}if(!t.prev){on=false;return}if(au.dataset.k!==t.k){au.dataset.k=t.k;au.src=t.prev}on?au.play().catch(e=>{if(e.name!=='AbortError'){on=false;draw()}}):au.pause()}
+au.addEventListener('timeupdate',()=>{const t=T[cur];if(t.k!==au.dataset.k||whole(t))return;if(isFinite(au.duration))t.s=au.duration;pos=au.currentTime;tick()});
 au.addEventListener('ended',()=>{if(T[cur].k===au.dataset.k)step(1)});
-function go(i){cur=i;pos=0;on=true;if(au.dataset.k===T[i].k)au.currentTime=0;tint(T[i]);sound();draw()}
+function go(i){cur=i;pos=0;on=true;if(au.dataset.k===T[i].k)au.currentTime=0;if(vid.k&&vid.k===T[i].k)yt.seekTo(0);tint(T[i]);sound();draw()}
 function step(d){const k=list.indexOf(cur);go(list[(k+d+list.length)%list.length])}
 const VS=['home','search','lib','mem'],calm=matchMedia('(prefers-reduced-motion:reduce)');
 const move=(e,k,ms,o={})=>e&&!calm.matches?e.animate(k,{duration:ms,easing:'cubic-bezier(.22,.8,.3,1)',fill:'backwards',...o}):null;
@@ -268,6 +294,9 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
  else if(d.mood){mood=d.mood;list=T.filter(t=>t.m===mood).map(t=>t.i);go(list[0])}
  else if(d.pl){plist=d.pl;draw();const see=()=>{$('lt').scrollIntoView({block:'start',behavior:calm.matches?'auto':'smooth'});[...$('favs').children].slice(0,10).forEach((e,i)=>rise(e,i*.6,10))};view==='lib'?see():show('lib',see)}});
 $('q').addEventListener('input',()=>{clearTimeout(wait);res=null;note='';find();wait=setTimeout(look,500)});
+const keyed=()=>{$('ks').textContent=ytKey()?'Titres entiers activés, changer la clé':'Activer les titres entiers'};keyed();
+$('kf').addEventListener('submit',e=>{e.preventDefault();const v=$('ky').value.trim();if(v&&!/^[\w.-]{30,}$/.test(v)){$('km').textContent='Cette clé semble incomplète. Copie-la en entier.';return}
+ on=false;sound();store.set('ytkey',v);T.forEach(t=>{t.solo=false;t.msg='';t.ids=undefined});R.classList.remove('vid');$('ky').value='';$('km').textContent=v?'Clé enregistrée sur cet appareil.':'Retour aux extraits.';keyed();draw();look()});
 $('mf').addEventListener('submit',e=>{e.preventDefault();const x=$('mt').value.trim();if(!x)return;mems.unshift({t:cur,x});keep();$('mt').value='';draw();move($('mems').firstChild,[{opacity:0,transform:'translateY(-14px) scale(.98)'},{opacity:1,transform:'none'}],480)});
 const O=[['snow','Flocons'],['clock','Heure'],['week','Cette semaine'],['bars','Barres animées'],['artist','Artiste à écouter'],['mix','Mix des plus écoutés'],['wall','Mur de pochettes'],['moods','Ambiances'],['gems','Oubliés à redécouvrir']];
 const apply=()=>{for(const [k] of O){const h=opt[k]===false;k==='snow'?$('flakes').hidden=h:$(k).hidden=h}};
@@ -286,7 +315,7 @@ const size=()=>{W=c.width=innerWidth;H=c.height=innerHeight;F=Array.from({length
 const snow=()=>{if(!c.hidden){x.clearRect(0,0,W,H);x.fillStyle='rgba(226,231,238,.6)';for(const k of F){k.y+=k.r*.28;k.p+=.01;k.x+=Math.sin(k.p)*.3;if(k.y>H+4){k.y=-4;k.x=Math.random()*W}x.beginPath();x.arc(k.x,k.y,k.r,0,7);x.fill()}}if(!still.matches)requestAnimationFrame(snow)};
 addEventListener('resize',()=>{place();if(innerWidth!==W||innerHeight>H)size()});
 nav();draw();apply();clock();size();snow();
-setInterval(()=>{clock();if(on&&!T[cur].k){pos++;pos>=T[cur].s?step(1):tick()}},1000);
+setInterval(()=>{clock();if(on&&vid.k&&vid.k===T[cur].k){pos=yt.getCurrentTime()||0;tick()}if(on&&!T[cur].k){pos++;pos>=T[cur].s?step(1):tick()}},1000);
 }
 </script>
 </body>
